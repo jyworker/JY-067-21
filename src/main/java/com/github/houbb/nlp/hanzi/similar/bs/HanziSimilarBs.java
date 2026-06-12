@@ -257,6 +257,62 @@ public final class HanziSimilarBs {
     }
 
     /**
+     * 计算两个词语的相似度
+     * 对两个词语的汉字序列做最优对齐后计算平均相似度
+     * 不等长词语的对齐策略：短词对齐到长词的子序列
+     * @param word1 第一个词语
+     * @param word2 第二个词语
+     * @return 相似度结果
+     * @since 1.4.0
+     */
+    public double similar(String word1, String word2) {
+        ArgUtil.notNull(word1, "word1");
+        ArgUtil.notNull(word2, "word2");
+
+        if (word1.isEmpty() || word2.isEmpty()) {
+            return 0.0;
+        }
+
+        if (context == null) {
+            context = buildContext();
+        }
+
+        if (word1.length() == 1 && word2.length() == 1) {
+            return similar(word1.charAt(0), word2.charAt(0));
+        }
+
+        String shorter = word1.length() <= word2.length() ? word1 : word2;
+        String longer = word1.length() <= word2.length() ? word2 : word1;
+        int m = shorter.length();
+        int n = longer.length();
+
+        double[][] dp = new double[m + 1][n + 1];
+
+        for (int i = 1; i <= m; i++) {
+            for (int j = 1; j <= n; j++) {
+                if (j < i) {
+                    dp[i][j] = 0.0;
+                } else {
+                    double matchScore = similar(shorter.charAt(i - 1), longer.charAt(j - 1));
+                    dp[i][j] = Math.max(
+                            dp[i - 1][j - 1] + matchScore,
+                            dp[i][j - 1]
+                    );
+                }
+            }
+        }
+
+        double maxSimilarity = 0.0;
+        for (int j = m; j <= n; j++) {
+            if (dp[m][j] > maxSimilarity) {
+                maxSimilarity = dp[m][j];
+            }
+        }
+
+        return maxSimilarity / m;
+    }
+
+    /**
      * 相似的列表数据
      * @param word 单词
      * @param limit 限制
